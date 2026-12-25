@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#141235"/>
+      <stop offset="0.45" stop-color="#3a2a8a"/>
+      <stop offset="0.78" stop-color="#7a2fd0"/>
+      <stop offset="1" stop-color="#c13bd6"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="45%" r="44%">
+      <stop offset="0" stop-color="#c9a4ff" stop-opacity="0.52"/>
+      <stop offset="0.55" stop-color="#7a3cff" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#7a3cff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="floor" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fig" gradientUnits="userSpaceOnUse" x1="360" y1="200" x2="660" y2="840">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#f4edff"/>
+      <stop offset="1" stop-color="#d7c2ff"/>
+    </linearGradient>
+    <linearGradient id="streak" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 背景 -->
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <circle cx="512" cy="466" r="372" fill="url(#glow)"/>
+  <circle cx="512" cy="466" r="304" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="2"/>
+  <circle cx="512" cy="466" r="378" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="2"/>
+  <path d="M -80 250 L 360 -80 L 520 -80 L -80 420 Z" fill="url(#streak)"/>
+  <ellipse cx="512" cy="830" rx="222" ry="22" fill="url(#floor)"/>
+
+  <!-- 人物剪影（整体缩放 0.9，保证主体位于自适应图标中央安全区内） -->
+  <g fill="url(#fig)" transform="translate(512 516) scale(0.9) translate(-512 -516)">
+    <!-- 飘动的长发 -->
+    <path d="M 478 258
+             C 484 212 514 188 552 192
+             C 600 198 628 238 642 286
+             C 656 330 682 370 702 414
+             C 722 460 726 516 704 570
+             C 692 600 672 622 646 640
+             C 660 598 668 556 656 512
+             C 644 468 612 434 596 392
+             C 584 356 584 322 566 298
+             C 550 276 524 264 500 270 Z"/>
+    <!-- 发丝 -->
+    <path d="M 614 386
+             C 648 438 682 490 690 556
+             C 694 592 684 620 666 646
+             C 674 604 668 562 648 520
+             C 630 480 606 442 592 404 Z"/>
+    <!-- 头 -->
+    <ellipse cx="512" cy="286" rx="42" ry="48"/>
+    <!-- 脖子 -->
+    <path d="M 490 326 C 498 338 498 352 492 368 L 532 368 C 526 352 526 338 534 326 Z"/>
+    <!-- 长裙 -->
+    <path d="M 462 356
+             C 440 370 432 396 442 424
+             C 452 454 470 474 474 502
+             C 476 522 468 540 450 566
+             C 414 620 378 702 358 790
+             C 398 824 452 846 512 846
+             C 572 846 626 824 666 790
+             C 646 702 610 620 574 566
+             C 556 540 548 522 550 502
+             C 554 474 572 454 582 424
+             C 592 396 584 370 562 356
+             C 544 344 532 340 512 340
+             C 492 340 480 344 462 356 Z"/>
+    <!-- 左臂：轻扶裙摆 -->
+    <path d="M 452 370
+             C 434 398 420 456 418 512
+             C 416 548 424 574 438 596
+             C 448 604 462 602 470 592
+             C 458 576 450 554 448 524
+             C 446 482 454 438 468 398 Z"/>
+    <!-- 右臂：轻扶裙摆 -->
+    <path d="M 572 370
+             C 590 398 604 456 606 512
+             C 608 548 600 574 586 596
+             C 576 604 562 602 554 592
+             C 566 576 574 554 576 524
+             C 578 482 570 438 556 398 Z"/>
+  </g>
+
+  <!-- 点缀星芒 -->
+  <g fill="#ffffff">
+    <path d="M 330 300 C 334 318 338 322 356 326 C 338 330 334 334 330 352 C 326 334 322 330 304 326 C 322 322 326 318 330 300 Z" opacity="0.85"/>
+    <path d="M 716 268 C 718.5 279 721 281.5 732 284 C 721 286.5 718.5 289 716 300 C 713.5 289 711 286.5 700 284 C 711 281.5 713.5 279 716 268 Z" opacity="0.6"/>
+    <circle cx="376" cy="262" r="5" opacity="0.5"/>
+    <circle cx="744" cy="330" r="4" opacity="0.4"/>
+  </g>
+</svg>

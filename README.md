@@ -44,7 +44,27 @@ android/app/src/main/kotlin/com/example/ad_skip/
   AdSkipAccessibilityService.kt                           核心：监听事件 → 找“跳过” → 点击
   MainActivity.kt                                         MethodChannel / EventChannel 桥接
 .github/workflows/release.yml                             CI：推送 main 自动构建 APK 并发布 Release
+assets/icon/app_icon.svg                                  应用图标设计稿（矢量 SVG）
+assets/icon/app_icon.png                                  应用图标母版（1024×1024，由 SVG 渲染）
+tool/generate_icons.ps1                                   由母版生成各密度 mipmap 与自适应图标
 ```
+
+## 应用图标
+
+- **设计**：深靛蓝 → 紫 → 品红渐变背景，带柔和光晕、细环线与星芒点缀；中央是一位穿长裙、长发随风飘动的
+  女性剪影（白色到淡紫渐变）。非性化、干净、有辨识度，符合无障碍工具类应用的调性。
+- **自适应**：人物主体居中且约占画面高度 58%，位于 Android 8+ 自适应图标中央安全区内；同时提供传统图标与自适应图标。
+- **文件**：
+  - `assets/icon/app_icon.svg`：设计稿（可编辑）
+  - `assets/icon/app_icon.png`：1024×1024 母版（Chrome 无头渲染 SVG 后裁切）
+  - `res/mipmap-{m,h,xh,xxh,xxxh}dpi/ic_launcher.png`：传统图标 48 / 72 / 96 / 144 / 192 px
+  - `res/mipmap-*dpi/ic_launcher_foreground.png`：自适应前景 108 / 162 / 216 / 324 / 432 px
+  - `res/mipmap-anydpi-v26/ic_launcher.xml` + `res/values/colors.xml`：自适应图标描述与背景色（四角平均色 `#57298D`）
+- **修改图标**：编辑 `assets/icon/app_icon.svg` 并重新导出 `app_icon.png`，然后运行：
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File tool\generate_icons.ps1 -Source assets\icon\app_icon.png
+  ```
+  之后重新构建（CI 也会在推送后自动打包进 Release）。
 
 ## 运行
 
