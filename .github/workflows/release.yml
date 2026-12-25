@@ -1,0 +1,92 @@
+name: Build Release APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+env:
+  APP_VERSION: 1.0.0
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+
+      # 仓库里的 gradle-wrapper.properties 为了国内网络用的是腾讯云镜像；
+      # GitHub 托管的 runner 在海外，这里换回 Gradle 官方下载地址。
+      - name: Use official Gradle distribution
+        run: |
+          sed -i 's#mirrors\.cloud\.tencent\.com/gradle/#services.gradle.org/distributions/#' android/gradle/wrapper/gradle-wrapper.properties
+          cat android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Cache Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      - name: Build release APK
+        run: |
+          flutter build apk --release \
+            --build-name=${{ env.APP_VERSION }} \
+            --build-number=${{ github.run_number }}
+
+      - name: Prepare artifact
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "dist/ad_skip-v${APP_VERSION}-build.${{ github.run_number }}.apk"
+          ls -lh dist
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.APP_VERSION }}-build.${{ github.run_number }}
+          name: "广告跳过 v${{ env.APP_VERSION }} (Build #${{ github.run_number }})"
+          body: |
+            ## 广告跳过 v${{ env.APP_VERSION }} (Build #${{ github.run_number }})
+
+            自动构建的开屏广告跳过 APK（Flutter + Android 无障碍服务）。
+
+            - 下载：`ad_skip-v${{ env.APP_VERSION }}-build.${{ github.run_number }}.apk`
+              （通用 APK，包含 arm64-v8a / armeabi-v7a / x86_64）
+            - 测试设备：小米 14（23127PN0CC，HyperOS 3.0 / Android 16，arm64-v8a）
+            - 提交：`${{ github.sha }}`
+
+            ### 安装说明
+
+            1. 下载 APK 并安装。Android 13+ 侧载安装如果无法开启无障碍：应用信息 → 右上角菜单 → 允许受限设置。
+            2. 打开 App → 点“去开启” → 在无障碍列表里打开“广告跳过服务”。
+            3. 小米 / 红米（HyperOS / MIUI）：应用信息 → 省电策略选“无限制”、开启自启动，并在最近任务里锁定本应用。
+               覆盖安装后需要到无障碍设置里把“广告跳过服务”关掉再打开一次。
+          files: dist/*.apk
+          fail_on_unmatched_files: true
