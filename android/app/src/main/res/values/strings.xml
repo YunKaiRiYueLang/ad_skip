@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">广告跳过</string>
+    <string name="accessibility_service_label">广告跳过服务</string>
+    <string name="accessibility_service_description">用于检测并自动点击应用开屏广告中的“跳过”按钮。本服务不会读取输入内容，也不会收集或上传任何个人数据。</string>
+</resources>
