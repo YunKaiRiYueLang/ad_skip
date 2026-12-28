@@ -126,7 +126,10 @@ flutter build apk --release # 生成安装包：build/app/outputs/flutter-apk/ap
 2. **跳过按钮在独立窗口里**：只读 `rootInActiveWindow` 可能拿到的是主界面窗口，拿不到广告窗口。
 3. **按钮只有资源 id 含 `skip`（如 `tt_splash_skip_btn`）**，没有文字。
 4. **节点太多**：主界面节点树很大时，600 个节点的上限可能没遍历到广告按钮。
-5. **`ACTION_CLICK` 返回 true 但界面没反应**：广告自己消费了点击事件。
+5. **`ACTION_CLICK` 返回 true 但界面没反应**：Android 的 `View` 只要 `clickable=true`，`performAction(ACTION_CLICK)` 就返回 true，
+   并不保证真的触发了跳过。典型例子：知乎开屏的 `btn_skip_hot_zone` 容器 id 含 `skip` 被先命中，往上找到全屏广告容器
+   `launch_ad_layout` 点了一下 → 假成功，广告还在。现已改为：命中容器时先选内部带“跳过”文案的按钮子节点，
+   并优先用 `dispatchGesture` 在按钮中心做真实触摸（对 `OnClickListener` / `OnTouchListener` 都生效），手势派发失败才回退 `ACTION_CLICK`。
 6. **服务其实没在运行**：小米 HyperOS 覆盖安装或被系统清理后，设置里开关还在但服务没有绑定
    （App 状态卡片会显示“已开启，未连接”）。
 

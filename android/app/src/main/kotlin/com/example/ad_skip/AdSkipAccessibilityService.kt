@@ -243,7 +243,8 @@ class AdSkipAccessibilityService : AccessibilityService() {
 
         if (node.isVisibleToUser) {
             if (isSkipLabel(label) || isSkipLabel(description) || isSkipViewId(viewId)) {
-                return node
+                // 命中的可能是外层容器（例如知乎的 btn_skip_hot_zone），优先换成里面真正带“跳过”文案的按钮
+                return refineTarget(node) ?: node
             }
             if (hints != null) {
                 collectHint(node, label, description, viewId, hints)
@@ -255,6 +256,32 @@ class AdSkipAccessibilityService : AccessibilityService() {
             val found = findSkipNode(child, depth + 1, hints)
             if (found != null) return found
             if (scannedNodes >= MAX_NODES) return null
+        }
+        return null
+    }
+
+    /**
+     * 在命中节点内部（最多两层）找一个更精确的可见按钮：优先带“跳过”文案的子节点，
+     * 其次 id 含 skip 的子节点。找不到就返回 null，由调用方使用原节点。
+     */
+    private fun refineTarget(node: AccessibilityNodeInfo, depth: Int = 0): AccessibilityNodeInfo? {
+        if (depth > 2) return null
+
+        var skipIdChild: AccessibilityNodeInfo? = null
+        for (i in 0 until node.childCount) {
+            val child = node.getChild(i) ?: continue
+            if (!child.isVisibleToUser) continue
+            val label = child.text?.toString()?.trim().orEmpty()
+            val description = child.contentDescription?.toString()?.trim().orEmpty()
+            if (isSkipLabel(label) || isSkipLabel(description)) {
+                return child
+            }
+            if (skipIdChild == null && isSkipViewId(child.viewIdResourceName)) {
+                skipIdChild = child
+            }
+        }
+        if (skipIdChild != null) {
+            return refineTarget(skipIdChild, depth + 1) ?: skipIdChild
         }
         return null
     }
@@ -336,7 +363,47 @@ class AdSkipAccessibilityService : AccessibilityService() {
     private fun clickNode(node: AccessibilityNodeInfo, pkg: String) {
         val label = (node.text?.toString() ?: node.contentDescription?.toString())?.trim().orEmpty()
 
-        // 1. 节点自身或最近的可点击祖先：直接执行 ACTION_CLICK
+        // 1. 优先用无障碍手势在节点中心派发一次“真实触摸”：
+        //    ACTION_CLICK 对 clickable 的容器/自定义触摸控件经常返回 true 但没有任何效果
+        //    （知乎的 btn_skip_hot_zone 就是如此），而真实触摸对 OnClickListener / OnTouchListener 都生效。
+        val rect = Rect()
+        node.getBoundsInScreen(rect)
+        if (rect.width() > 0 && rect.height() > 0) {
+            val dm = resources.displayMetrics
+            val x = rect.exactCenterX().coerceIn(1f, dm.widthPixels - 1f)
+            val y = rect.exactCenterY().coerceIn(1f, dm.heightPixels - 1f)
+
+            val path = Path().apply { moveTo(x, y) }
+            val gesture = GestureDescription.Builder()
+                .addStroke(GestureDescription.StrokeDescription(path, 0L, 60L))
+                .build()
+
+            val dispatched = dispatchGesture(
+                gesture,
+                object : AccessibilityService.GestureResultCallback() {
+                    override fun onCompleted(gestureDescription: GestureDescription?) {
+                        debug("手势点击完成 (${x.toInt()}, ${y.toInt()})")
+                        onSkipped(pkg, label)
+                    }
+
+                    override fun onCancelled(gestureDescription: GestureDescription?) {
+                        debug("手势点击被取消，回退 ACTION_CLICK")
+                        performClickFallback(node, pkg, label)
+                    }
+                },
+                null,
+            )
+            debug("dispatchGesture (${x.toInt()}, ${y.toInt()}) dispatched=$dispatched")
+            if (dispatched) return
+        } else {
+            debug("命中但 bounds 为空，回退 ACTION_CLICK")
+        }
+
+        // 2. 手势无法派发（极少数 ROM / 节点无坐标）时才回退 ACTION_CLICK
+        performClickFallback(node, pkg, label)
+    }
+
+    private fun performClickFallback(node: AccessibilityNodeInfo, pkg: String, label: String) {
         var current: AccessibilityNodeInfo? = node
         var level = 0
         while (current != null && level <= 3) {
@@ -351,37 +418,7 @@ class AdSkipAccessibilityService : AccessibilityService() {
             current = current.parent
             level++
         }
-
-        // 2. 兜底：很多开屏广告按钮不响应 ACTION_CLICK，在节点中心模拟一次手势点击
-        val rect = Rect()
-        node.getBoundsInScreen(rect)
-        if (rect.width() <= 0 || rect.height() <= 0) {
-            debug("命中但 bounds 为空，无法手势点击")
-            return
-        }
-
-        val path = Path().apply {
-            moveTo(rect.exactCenterX(), rect.exactCenterY())
-        }
-        val gesture = GestureDescription.Builder()
-            .addStroke(GestureDescription.StrokeDescription(path, 0L, 60L))
-            .build()
-
-        val dispatched = dispatchGesture(
-            gesture,
-            object : AccessibilityService.GestureResultCallback() {
-                override fun onCompleted(gestureDescription: GestureDescription?) {
-                    debug("手势点击完成")
-                    onSkipped(pkg, label)
-                }
-
-                override fun onCancelled(gestureDescription: GestureDescription?) {
-                    debug("手势点击被取消")
-                }
-            },
-            null,
-        )
-        debug("dispatchGesture (${rect.exactCenterX().toInt()}, ${rect.exactCenterY().toInt()}) dispatched=$dispatched")
+        debug("点击失败：手势与 ACTION_CLICK 均不可用")
     }
 
     private fun onSkipped(pkg: String, label: String) {
